@@ -9,8 +9,10 @@
      style-src keeps 'unsafe-inline' for the 55 style attributes in the
      markup; a CSS injection cannot execute script, and script-src carries
      no such escape hatch. cdnjs is allowed for one reason: Mermaid, fetched
-     on demand and only for a page that has a diagram. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; require-trusted-types-for 'script'">
+     on demand and only for a page that has a diagram. connect-src names
+     jeffops.goatcounter.com for one reason: the page-view count that
+     vendor/count.js sends. The script itself is served from here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://jeffops.goatcounter.com; manifest-src 'self'; require-trusted-types-for 'script'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JeffOps — Jeff. Tech. Dev. Ops.</title>
 <meta property="og:type" content="website">
@@ -697,5 +699,9 @@
   <script src="js/post-enhance.js" defer></script>
   <script src="js/forms.js" defer></script>
   <script src="js/app.js" defer></script>
+  <!-- Visitor count. After app.js on purpose: app.js sets no_onload before this
+       runs, then counts each view itself, because every page here is a hash
+       route and the script on its own would only ever see "/". -->
+  <script data-goatcounter="https://jeffops.goatcounter.com/count" src="vendor/count.js" defer></script>
 </body>
 </html>

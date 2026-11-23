@@ -11,6 +11,7 @@ named below, copied from npm, with its licence beside it.
 | `github-dark.min.css` | `@highlightjs/cdn-assets` | 11.9.0 | BSD-3-Clause |
 | `marked.min.js` | `marked` | 9.1.6 | MIT |
 | `purify.min.js` | `dompurify` | 3.4.12 | MPL-2.0 OR Apache-2.0 |
+| `count.js` | GoatCounter, from `https://gc.zgo.at/count.js` (not on npm) | fetched 23 November 2026, sha256 `792b7abd…f3fe3f0` | ISC, stated in the file header |
 | `fonts/inter-latin-wght-normal.woff2` | `@fontsource-variable/inter` | latin, variable | OFL-1.1 |
 | `fonts/jetbrains-mono-latin-wght-normal.woff2` | `@fontsource-variable/jetbrains-mono` | latin, variable | OFL-1.1 |
 

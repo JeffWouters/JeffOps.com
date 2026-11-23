@@ -159,8 +159,10 @@ REDIRECT_TEMPLATE = """<!DOCTYPE html>
      style-src keeps 'unsafe-inline' for the 55 style attributes in the
      markup; a CSS injection cannot execute script, and script-src carries
      no such escape hatch. cdnjs is allowed for one reason: Mermaid, fetched
-     on demand and only for a page that has a diagram. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; require-trusted-types-for 'script'">
+     on demand and only for a page that has a diagram. connect-src names
+     jeffops.goatcounter.com for one reason: the page-view count that
+     vendor/count.js sends. The script itself is served from here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://jeffops.goatcounter.com; manifest-src 'self'; require-trusted-types-for 'script'">
 <title>{site_title} — Moved</title>
 <link rel="canonical" href="{absolute}">
 <meta http-equiv="refresh" content="0; url={target}">
@@ -1091,8 +1093,10 @@ POST_TEMPLATE = """<!DOCTYPE html>
      style-src keeps 'unsafe-inline' for the 55 style attributes in the
      markup; a CSS injection cannot execute script, and script-src carries
      no such escape hatch. cdnjs is allowed for one reason: Mermaid, fetched
-     on demand and only for a page that has a diagram. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; require-trusted-types-for 'script'">
+     on demand and only for a page that has a diagram. connect-src names
+     jeffops.goatcounter.com for one reason: the page-view count that
+     vendor/count.js sends. The script itself is served from here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://jeffops.goatcounter.com; manifest-src 'self'; require-trusted-types-for 'script'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{site_title} — {title}</title>
 <meta name="description" content="{description}">
@@ -1198,6 +1202,7 @@ POST_TEMPLATE = """<!DOCTYPE html>
 {code_script}
 <script src="/js/post-enhance.js" defer></script>
 <script src="/js/post-page.js" defer></script>
+<script data-goatcounter="https://jeffops.goatcounter.com/count" src="/vendor/count.js" defer></script>
 </body>
 </html>
 """
@@ -1214,8 +1219,10 @@ LIST_TEMPLATE = """<!DOCTYPE html>
      style-src keeps 'unsafe-inline' for the 55 style attributes in the
      markup; a CSS injection cannot execute script, and script-src carries
      no such escape hatch. cdnjs is allowed for one reason: Mermaid, fetched
-     on demand and only for a page that has a diagram. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; require-trusted-types-for 'script'">
+     on demand and only for a page that has a diagram. connect-src names
+     jeffops.goatcounter.com for one reason: the page-view count that
+     vendor/count.js sends. The script itself is served from here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://jeffops.goatcounter.com; manifest-src 'self'; require-trusted-types-for 'script'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{site_title} — Blog</title>
 <meta name="description" content="{description}">
@@ -1254,6 +1261,9 @@ LIST_TEMPLATE = """<!DOCTYPE html>
 </div>
 </main>
 {footer}
+<!-- The only script on this page: the visitor count. It has no DOM sink, so the
+     sanitiser and the Trusted Types policy stay off, as on the promoted pages. -->
+<script data-goatcounter="https://jeffops.goatcounter.com/count" src="/vendor/count.js" defer></script>
 </body>
 </html>
 """
@@ -1490,8 +1500,10 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
      style-src keeps 'unsafe-inline' for the 55 style attributes in the
      markup; a CSS injection cannot execute script, and script-src carries
      no such escape hatch. cdnjs is allowed for one reason: Mermaid, fetched
-     on demand and only for a page that has a diagram. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; require-trusted-types-for 'script'">
+     on demand and only for a page that has a diagram. connect-src names
+     jeffops.goatcounter.com for one reason: the page-view count that
+     vendor/count.js sends. The script itself is served from here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://jeffops.goatcounter.com; manifest-src 'self'; require-trusted-types-for 'script'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{site_title} — {title}</title>
 <meta name="description" content="{description}">
@@ -1556,6 +1568,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
      throws instead of running unsanitised. The sanitiser has to come back with
      the sink, not before it. -->
 <script src="/js/forms.js" defer></script>
+<script data-goatcounter="https://jeffops.goatcounter.com/count" src="/vendor/count.js" defer></script>
 </body>
 </html>
 """

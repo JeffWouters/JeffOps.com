@@ -987,10 +987,32 @@ function blogFolder(isoDate, title) {
 // The mermaid theme used to be configured here and again in post-page.js.
 // Both copies moved into post-enhance.js, which is also what loads mermaid
 // now — on demand, and only for a page that has a diagram.
+// ── VISITOR COUNT ────────────────────────────────────────
+// GoatCounter, served from vendor/count.js. No cookie, nothing stored in the
+// browser. Left alone, the script counts once per page load and takes the
+// path from the canonical link, so every view on this page would be recorded
+// as "/". no_onload switches that off, and countView() sends one count per
+// route instead, with the hash in the path. count.js loads after this file,
+// so the flag is in place before it reads it.
+window.goatcounter = window.goatcounter || {};
+window.goatcounter.no_onload = true;
+
+function countView() {
+  const gc = window.goatcounter;
+  if (!gc || typeof gc.count !== 'function') return;
+  const hash = window.location.hash || '';
+  // count.js's own opt-out switch, not a page.
+  if (hash === '#toggle-goatcounter') return;
+  gc.count({ path: window.location.pathname + (hash.length > 1 ? hash : '') });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   wireDelegatedHandlers();
   navigateFromHash();
+  countView();
   window.addEventListener('hashchange', navigateFromHash);
+  // Registered second, so the route has been shown and the title set first.
+  window.addEventListener('hashchange', countView);
 });
 
 // Home page portrait: one of two, chosen per visit.
