@@ -1,5 +1,115 @@
 [
   {
+    "folder": "blog/2026/20261125 - Async validation in .NET 11, Data Annotations can now await",
+    "title": "Async validation in .NET 11: Data Annotations can now await",
+    "date": "Nov 25, 2026",
+    "readtime": "24 min read",
+    "tags": [
+      "dotnet",
+      "aspnet-core",
+      "data-annotations",
+      "validation",
+      "async",
+      "performance",
+      "csharp"
+    ],
+    "series": "",
+    "series_label": "",
+    "excerpt": "- .NET 11 lets a Data Annotations rule await a database call. Think of checks like \"is this email already taken?\". - It keeps that rule on the model. It doesn't make validation faster, and I want to be clear about that f",
+    "slug": "async-validation-dotnet-11-data-annotations",
+    "year": "2026",
+    "url": "/posts/2026/async-validation-dotnet-11-data-annotations/",
+    "iso": "2026-11-25T00:00:00",
+    "reviewed": "2026-11-25T00:00:00",
+    "reviewed_label": "",
+    "description": ".NET 11 lets a Data Annotations rule await a database call. Here is what that buys you under load, what it does not, and the traps when you adopt it.",
+    "canonical": "",
+    "published_at": "2026-11-24T23:00:00+00:00",
+    "is_draft": false,
+    "is_scheduled": false,
+    "is_published": true,
+    "related": [
+      "blog/2023/20231113 - HowTo test Architecture in NET with NetArchTest"
+    ],
+    "headings": [
+      {
+        "id": "the-short-version",
+        "name": "The short version",
+        "level": 2
+      },
+      {
+        "id": "background-what-data-annotations-are-and-what-was-missing",
+        "name": "Background: what Data Annotations are and what was missing",
+        "level": 2
+      },
+      {
+        "id": "background-what-await-does-for-threads",
+        "name": "Background: what await does for threads",
+        "level": 2
+      },
+      {
+        "id": "what-net-11-adds",
+        "name": "What .NET 11 adds",
+        "level": 2
+      },
+      {
+        "id": "example-a-unique-email-address",
+        "name": "Example: a unique email address",
+        "level": 2
+      },
+      {
+        "id": "the-trap-dont-validate-these-models-synchronously",
+        "name": "The trap: don't validate these models synchronously",
+        "level": 2
+      },
+      {
+        "id": "cancellation-what-happens-when-another-rule-fails",
+        "name": "Cancellation: what happens when another rule fails",
+        "level": 2
+      },
+      {
+        "id": "why-waiting-matters",
+        "name": "Why waiting matters",
+        "level": 2
+      },
+      {
+        "id": "what-i-measured",
+        "name": "What I measured",
+        "level": 3
+      },
+      {
+        "id": "why-the-difference-appears",
+        "name": "Why the difference appears",
+        "level": 3
+      },
+      {
+        "id": "when-the-benefit-appears",
+        "name": "When the benefit appears",
+        "level": 3
+      },
+      {
+        "id": "what-it-doesnt-change-and-what-the-attribute-costs",
+        "name": "What it doesn't change, and what the attribute costs",
+        "level": 3
+      },
+      {
+        "id": "how-to-reproduce-these-numbers",
+        "name": "How to reproduce these numbers",
+        "level": 2
+      },
+      {
+        "id": "pitfalls-and-limits",
+        "name": "Pitfalls and limits",
+        "level": 2
+      },
+      {
+        "id": "which-tool-and-is-it-worth-it",
+        "name": "Which tool, and is it worth it?",
+        "level": 2
+      }
+    ]
+  },
+  {
     "folder": "blog/2026/20260804 - MTA-STS on Microsoft 365 with the policy on GitHub Pages",
     "title": "MTA-STS on Microsoft 365, with the policy hosted on GitHub Pages",
     "date": "Aug 04, 2026",
@@ -644,7 +754,9 @@
     "is_draft": false,
     "is_scheduled": false,
     "is_published": true,
-    "related": [],
+    "related": [
+      "blog/2026/20261125 - Async validation in .NET 11, Data Annotations can now await"
+    ],
     "headings": [
       {
         "id": "what-is-netarchtest",

@@ -25,6 +25,11 @@
     "count": 2
   },
   {
+    "key": "dotnet",
+    "label": "Dotnet",
+    "count": 2
+  },
+  {
     "key": "enterprise",
     "label": "Enterprise",
     "count": 2
@@ -65,8 +70,23 @@
     "count": 1
   },
   {
+    "key": "aspnet-core",
+    "label": "Aspnet Core",
+    "count": 1
+  },
+  {
+    "key": "async",
+    "label": "Async",
+    "count": 1
+  },
+  {
     "key": "cloudflare",
     "label": "Cloudflare",
+    "count": 1
+  },
+  {
+    "key": "csharp",
+    "label": "Csharp",
     "count": 1
   },
   {
@@ -80,8 +100,8 @@
     "count": 1
   },
   {
-    "key": "dotnet",
-    "label": "Dotnet",
+    "key": "data-annotations",
+    "label": "Data Annotations",
     "count": 1
   },
   {
@@ -140,6 +160,11 @@
     "count": 1
   },
   {
+    "key": "performance",
+    "label": "Performance",
+    "count": 1
+  },
+  {
     "key": "reliability",
     "label": "Reliability",
     "count": 1
@@ -172,6 +197,11 @@
   {
     "key": "toys",
     "label": "Toys",
+    "count": 1
+  },
+  {
+    "key": "validation",
+    "label": "Validation",
     "count": 1
   }
 ]
