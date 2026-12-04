@@ -325,20 +325,23 @@ def rotate_portrait(index_html: str, now: datetime, out: Path) -> str:
     # offered as a single candidate with no widths and no sizes: one 750px file served a 374px hero,
     # a ~193px hero, a ~104px phone hero and the fixed 100px avatar on /about/, where it is the only
     # image on the page and therefore its entire image budget.
-    webp = write_webp(out / src, narrow=True) if (out / src).exists() else None
+    webp = write_webp(out / src, narrow=True, narrow_width=PORTRAIT_WIDTH,
+                      min_scale=1.1) if (out / src).exists() else None
 
     def swap(m: re.Match) -> str:
         tag = m.group(0)
+        sizes = AVATAR_SIZES if re.search(r'\bclass="[^"]*\bavatar-image\b', tag) else PORTRAIT_SIZES
         tag = re.sub(r'\ssrc="[^"]*"', f' src="{html.escape(src, quote=True)}"', tag)
         if alt:
             tag = re.sub(r'\salt="[^"]*"', f' alt="{html.escape(alt, quote=True)}"', tag)
         if webp:
-            webp_set = srcset_for(out, src, '.webp') or html.escape(webp, quote=True)
-            jpeg_set = srcset_for(out, src, Path(src).suffix)
+            webp_set = (srcset_for(out, src, '.webp', PORTRAIT_WIDTH, absolute=True)
+                        or html.escape(webp, quote=True))
+            jpeg_set = srcset_for(out, src, Path(src).suffix, PORTRAIT_WIDTH, absolute=True)
             if jpeg_set and ' ' in jpeg_set:
                 tag = tag[:-1].rstrip().rstrip('/').rstrip() + \
-                      f' srcset="{jpeg_set}" sizes="{PORTRAIT_SIZES}">'
-            return (f'<picture><source srcset="{webp_set}" sizes="{PORTRAIT_SIZES}" '
+                      f' srcset="{jpeg_set}" sizes="{sizes}">'
+            return (f'<picture><source srcset="{webp_set}" sizes="{sizes}" '
                     f'type="image/webp">{tag}</picture>')
         return tag
 
@@ -825,15 +828,19 @@ CONTENT_SIZES = '(max-width: 800px) 100vw, 760px'
 # The portrait is a circular hero on the home page and a small fixed avatar on /about/, so it is
 # never the width of the content column. Telling the browser that is the whole point of sizes:
 # without it a srcset is guesswork and it assumes the full viewport.
-PORTRAIT_SIZES = '(max-width: 700px) 40vw, 374px'
+PORTRAIT_SIZES = ('(max-width: 700px) 27vw, '
+                  'min(374px, max(187px, calc(42.4vh - 189px)))')
+AVATAR_SIZES = '100px'
+PORTRAIT_WIDTH = 320
 
 
-def write_webp(image_path: Path, narrow: bool = False) -> str | None:
+def write_webp(image_path: Path, narrow: bool = False,
+               narrow_width: int = NARROW_WIDTH, min_scale: float = 1.2) -> str | None:
     """Write a sibling .webp, and optionally a narrower pair beside it.
 
     Returns the WebP filename, or None if not worth it. When `narrow` is set and
-    the image is wide enough to be worth halving, `<stem>-760.webp` and
-    `<stem>-760.jpg` are written too, for the srcset the page will offer.
+    the image is wide enough, a smaller WebP and source-format fallback are
+    written for the srcset the page will offer.
     """
     if image_path.suffix.lower() not in WEBP_SOURCES:
         return None
@@ -867,15 +874,15 @@ def write_webp(image_path: Path, narrow: bool = False) -> str | None:
             # it can use.
             if worth_full:
                 im.save(target, 'WEBP', **encode)
-            if narrow and im.width > NARROW_WIDTH * 1.2:
+            if narrow and im.width > narrow_width * min_scale:
                 small = im.copy()
-                small.thumbnail((NARROW_WIDTH, im.height), Image.LANCZOS)
-                small.save(image_path.with_name(f'{image_path.stem}-{NARROW_WIDTH}.webp'),
+                small.thumbnail((narrow_width, im.height), Image.LANCZOS)
+                small.save(image_path.with_name(f'{image_path.stem}-{narrow_width}.webp'),
                            'WEBP', **encode)
                 # The narrow fallback keeps the source's own format, which matters for PNG: these
                 # diagrams have transparent rounded corners, and a JPEG fallback would put black
                 # ones on the page. Pillow ignores quality and progressive when writing PNG.
-                small.save(image_path.with_name(f'{image_path.stem}-{NARROW_WIDTH}{image_path.suffix}'),
+                small.save(image_path.with_name(f'{image_path.stem}-{narrow_width}{image_path.suffix}'),
                            quality=WEBP_QUALITY, optimize=True, progressive=True)
     except Exception as exc:                          # noqa: BLE001
         print(f'  ! {image_path.name}: WebP encode failed ({exc}) — JPEG only')
@@ -887,26 +894,28 @@ def write_webp(image_path: Path, narrow: bool = False) -> str | None:
         # returning the name of a file that does not exist would produce a <source> pointing at
         # nothing — which is the exact failure that blanked the About avatar.
         return target.name if image_path.with_name(
-            f'{image_path.stem}-{NARROW_WIDTH}.webp').exists() else None
+            f'{image_path.stem}-{narrow_width}.webp').exists() else None
     if target.stat().st_size >= image_path.stat().st_size:
         target.unlink()
         return None
     return target.name
 
 
-def srcset_for(page_dir: Path, filename: str, suffix: str) -> str:
-    """`x-760.ext 760w, x.ext 1200w`, skipping widths that were not written."""
+def srcset_for(page_dir: Path, filename: str, suffix: str,
+               narrow_width: int = NARROW_WIDTH, absolute: bool = False) -> str:
+    """Return available responsive image widths, skipping files that were not written."""
     stem = filename.rsplit('.', 1)[0]
+    root = '/' if absolute else ''
     parts = []
-    narrow = page_dir / f'{stem}-{NARROW_WIDTH}{suffix}'
+    narrow = page_dir / f'{stem}-{narrow_width}{suffix}'
     if narrow.is_file():
-        parts.append(f'{narrow.name} {NARROW_WIDTH}w')
+        parts.append(f'{root}{narrow.name} {narrow_width}w')
     full = page_dir / f'{stem}{suffix}'
     if full.is_file():
         try:
             from PIL import Image
             with Image.open(full) as im:
-                parts.append(f'{full.name} {im.width}w')
+                parts.append(f'{root}{full.name} {im.width}w')
         except Exception:                             # noqa: BLE001
             pass
     return ', '.join(parts)
@@ -1202,6 +1211,7 @@ POST_TEMPLATE = """<!DOCTYPE html>
 {code_script}
 <script src="/js/post-enhance.js" defer></script>
 <script src="/js/post-page.js" defer></script>
+<script src="/js/nav.js" defer></script>
 <script data-goatcounter="https://jeffops.goatcounter.com/count" src="/vendor/count.js" defer></script>
 </body>
 </html>
@@ -1261,8 +1271,8 @@ LIST_TEMPLATE = """<!DOCTYPE html>
 </div>
 </main>
 {footer}
-<!-- The only script on this page: the visitor count. It has no DOM sink, so the
-     sanitiser and the Trusted Types policy stay off, as on the promoted pages. -->
+<!-- This page needs only the shared navigation and visitor-count scripts. -->
+<script src="/js/nav.js" defer></script>
 <script data-goatcounter="https://jeffops.goatcounter.com/count" src="/vendor/count.js" defer></script>
 </body>
 </html>
@@ -1551,8 +1561,8 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 {footer}
 <!-- These pages are lifted out of the app and load none of it, so the enquiry
      forms they carry had no handlers: the Send button did nothing and threw
-     nothing, and what someone typed went nowhere. This is the one script they
-     need — and, since 2026-08-31, the only one.
+     nothing, and what someone typed went nowhere.      The navigation has its own small shared script; the enquiry form is the
+     only other behavior this page needs.
 
      purify.min.js and trusted-types.js used to be here too, directly above a
      comment calling forms.js "the one script they need". forms.js has no sink:
@@ -1567,6 +1577,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
      require-trusted-types-for 'script', so if a sink ever appears here it
      throws instead of running unsanitised. The sanitiser has to come back with
      the sink, not before it. -->
+<script src="/js/nav.js" defer></script>
 <script src="/js/forms.js" defer></script>
 <script data-goatcounter="https://jeffops.goatcounter.com/count" src="/vendor/count.js" defer></script>
 </body>
