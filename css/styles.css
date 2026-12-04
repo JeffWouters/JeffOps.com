@@ -251,8 +251,8 @@ footer{border-top:1px solid var(--border);padding:0 1rem;display:flex;align-item
 .related-card-meta{font-family:var(--mono);font-size:0.65rem;color:var(--text-dim);}
 
 /* 3-COL POST LAYOUT */
-.post-page-wrap{max-width:1320px;margin:0 auto;padding:0 1rem;}
-.post-page-layout{display:grid;grid-template-columns:210px minmax(0,640px) 210px;gap:6rem;justify-content:center;align-items:start;padding:2rem 0 4rem;}
+.post-page-wrap{max-width:1800px;margin:0 auto;padding:0 1rem;}
+.post-page-layout{display:grid;grid-template-columns:210px minmax(0,1088px) 210px;gap:6rem;justify-content:center;align-items:start;padding:2rem 0 4rem;}
 
 /* Floating TOC */
 .toc-label{font-family:var(--mono);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.15em;color:var(--cyan);margin-bottom:0.75rem;display:flex;align-items:center;gap:6px;}
@@ -282,9 +282,8 @@ footer{border-top:1px solid var(--border);padding:0 1rem;display:flex;align-item
 
 /* Markdown */
 /* Inter carries a large x-height, so it reads bigger at the same nominal size
-   and needs slightly less leading. The measure is capped because the article
-   column is wide enough for roughly 95 characters a line, and comfortable
-   reading is 65 to 75. */
+   and needs slightly less leading. The expanded measure gives wide code blocks
+   and diagrams more room without increasing the body type size. */
 .post-content{line-height:1.72;font-size:1.03rem;letter-spacing:-0.003em;color:var(--text-mid);}
 .post-content h1,.post-content h2,.post-content h3{font-family:var(--display);font-weight:700;color:var(--text);margin:2.5rem 0 1rem;letter-spacing:-0.01em;}
 .post-content h2{font-size:1.5rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border-dim);}
@@ -700,16 +699,15 @@ a.nl-btn{display:inline-flex;align-items:center;text-decoration:none;}
    roughly 600px. Post pages were unreadable on a phone, which is where most
    traffic from social arrives. These rules stack the layout rather than
    redesigning it. */
-@media (max-width: 1320px) {
+@media (max-width: 1740px) {
   .post-page-layout{grid-template-columns:1fr;gap:1.5rem;padding:1rem 0 3rem;}
-  /* Once the asides stop flanking the article, nothing is holding the
-     measure in and a tablet gets about 110 characters a line. Cap it
-     here too, at the same width the three-column layout uses. */
+  /* Stack the asides until the viewport can fit the expanded reading column
+     between them. */
   /* width:100% keeps this a definite size. Centring with auto margins
      instead turns the item shrink-to-fit, and shrink-to-fit consults
-     min-content, which the diagram's 640px minimum then drags the whole
+     min-content, which a wide diagram can drag the whole
      article out to on a phone. justify-self centres without that. */
-  .post-page-layout > article{width:100%;max-width:640px;justify-self:center;}
+  .post-page-layout > article{width:100%;max-width:1088px;justify-self:center;}
   .post-toc-aside,.post-right-aside{position:static;max-height:none;overflow:visible;}
   .post-right-aside{display:flex;flex-wrap:wrap;gap:1rem;}
   .post-right-aside .post-aside-box{flex:1 1 220px;}
