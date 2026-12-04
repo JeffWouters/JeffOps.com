@@ -252,7 +252,7 @@ footer{border-top:1px solid var(--border);padding:0 1rem;display:flex;align-item
 
 /* 3-COL POST LAYOUT */
 .post-page-wrap{max-width:1320px;margin:0 auto;padding:0 1rem;}
-.post-page-layout{display:grid;grid-template-columns:210px minmax(0,640px) 210px;gap:2.5rem;justify-content:center;align-items:start;padding:2rem 0 4rem;}
+.post-page-layout{display:grid;grid-template-columns:210px minmax(0,640px) 210px;gap:4rem;justify-content:center;align-items:start;padding:2rem 0 4rem;}
 
 /* Floating TOC */
 .toc-label{font-family:var(--mono);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.15em;color:var(--cyan);margin-bottom:0.75rem;display:flex;align-items:center;gap:6px;}
@@ -700,7 +700,7 @@ a.nl-btn{display:inline-flex;align-items:center;text-decoration:none;}
    roughly 600px. Post pages were unreadable on a phone, which is where most
    traffic from social arrives. These rules stack the layout rather than
    redesigning it. */
-@media (max-width: 1080px) {
+@media (max-width: 1260px) {
   .post-page-layout{grid-template-columns:1fr;gap:1.5rem;padding:1rem 0 3rem;}
   /* Once the asides stop flanking the article, nothing is holding the
      measure in and a tablet gets about 110 characters a line. Cap it
