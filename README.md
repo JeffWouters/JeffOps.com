@@ -88,10 +88,12 @@ generated into the output, so the custom domain survives every deploy.
 loads. Run on its own it does exactly what it always did.
 
 `build.py` imports that, renders each post to `posts/YYYY/slug/index.html`,
-and writes `posts/index.html`, `rss.xml`, `sitemap.xml`, `robots.txt` and an
-`og-card.png`. The nav and footer are lifted straight out of `index.html` at
-build time, so the design lives in one place and post pages cannot drift from
-the rest of the site.
+and writes `posts/index.html`, summary-only `blog.xml` and `newsletter.xml`
+feeds, and the combined full-text `rss.xml` feed (also kept at the legacy
+`/index.xml` URL),
+`sitemap.xml`, `robots.txt`, `llms.txt` and an `og-card.png`. The nav and footer
+are lifted straight out of `index.html` at build time, so the design lives in
+one place and post pages cannot drift from the rest of the site.
 
 `verify_build.py` is the safety net. Its central check is that the article text
 appears as literal text in each page's HTML. That is the failure this whole

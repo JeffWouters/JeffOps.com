@@ -3,6 +3,8 @@ tags: [remarkable, hardware, linux, ssh, toys]
 slug: branding-your-remarkable-paper-pro
 date: 2025-01-22
 description: Enabling developer mode on a reMarkable Paper Pro, getting SSH working over WiFi, remounting the root filesystem so you can actually change anything, and putting it all back afterwards.
+cover: featured-image.jpg
+cover_alt: A reMarkable Paper Pro
 ---
 
 # Branding your reMarkable Paper Pro

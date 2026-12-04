@@ -363,7 +363,7 @@ def collect_posts(include_unpublished=False, now=None):
             year = year_dir.name
             url = f'/posts/{year}/{slug}/'
 
-            posts.append({
+            post = {
                 'folder': folder,
                 'title': title,
                 'date': dt['formatted'],
@@ -392,7 +392,11 @@ def collect_posts(include_unpublished=False, now=None):
                 'is_published': published,
                 '_sortDate': dt['iso'],
                 '_text': text,
-            })
+            }
+            for key in ('cover', 'cover_alt'):
+                if frontmatter.get(key):
+                    post[key] = frontmatter[key]
+            posts.append(post)
 
     known_tags = sorted({tag for item in posts for tag in item['tags']})
     for item in posts:

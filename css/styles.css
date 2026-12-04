@@ -276,6 +276,9 @@ footer{border-top:1px solid var(--border);padding:0 1rem;display:flex;align-item
 .post-header-type{font-family:var(--mono);font-size:0.7rem;color:var(--cyan);text-transform:uppercase;letter-spacing:0.15em;margin-bottom:1rem;}
 .post-header h1{font-size:2.2rem;font-weight:800;letter-spacing:-0.02em;line-height:1.2;margin-bottom:1rem;}
 .post-header-meta{font-family:var(--mono);font-size:0.72rem;color:var(--text-dim);display:flex;gap:1.5rem;}
+.article-summary{border-left:3px solid var(--cyan);background:var(--cyan-glow);padding:1rem 1.25rem;margin:0 0 2rem;color:var(--text-mid);}
+.article-summary strong{display:block;font-family:var(--mono);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--cyan);margin-bottom:0.45rem;}
+.article-summary p{margin:0;line-height:1.65;}
 
 /* Markdown */
 /* Inter carries a large x-height, so it reads bigger at the same nominal size

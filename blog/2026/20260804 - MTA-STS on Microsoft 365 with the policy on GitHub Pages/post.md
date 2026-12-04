@@ -3,6 +3,8 @@ tags: [email, security, mta-sts, dns, microsoft-365, github-pages, cloudflare, t
 slug: mta-sts-microsoft-365-github-pages
 date: 2026-08-04
 description: Your inbound mail already uses TLS. That is not the same as requiring it. Setting up MTA-STS for Microsoft 365, with the policy hosted free on GitHub Pages, in the order that avoids the mistakes. Works whether or not Microsoft hosts your DNS.
+cover: 01-record-types.jpg
+cover_alt: The Microsoft 365 add-record dialog with the Type dropdown open, showing TXT, CNAME, A, AAAA, SRV and MX
 ---
 
 # MTA-STS on Microsoft 365, with the policy hosted on GitHub Pages

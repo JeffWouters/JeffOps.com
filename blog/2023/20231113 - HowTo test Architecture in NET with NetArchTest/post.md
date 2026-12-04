@@ -1,6 +1,7 @@
 ---
 tags: [dotnet, netarchtest, architecture, testing, dev]
 slug: howto-test-architecture-in-dotnet-with-netarchtest
+description: Use NetArchTest to enforce .NET architecture rules in unit tests. Learn how to select types, define constraints, and verify dependencies without relying on code review alone.
 canonical: https://jeffops.com/posts/2023/howto-test-architecture-in-dotnet-with-netarchtest/
 ---
 
