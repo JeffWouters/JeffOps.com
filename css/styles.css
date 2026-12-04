@@ -75,7 +75,14 @@ nav{position:sticky;top:0;z-index:100;background:rgba(10,12,15,0.94);backdrop-fi
 
 
 /* ── TOP-LEVEL NAV ── */
+.nav-menu{display:flex;align-items:center;justify-content:space-between;flex:1;margin-left:1rem;}
 .nav-links{display:flex;gap:0;list-style:none;align-items:stretch;}
+.nav-toggle{
+  display:none;align-items:center;justify-content:center;width:44px;height:44px;
+  border:1px solid var(--border);background:transparent;color:var(--cyan);
+  font-size:1.35rem;cursor:pointer;
+}
+.nav-toggle:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;}
 
 /* Every top-level item */
 .nav-links > li{position:relative;display:flex;align-items:center;}
@@ -269,6 +276,9 @@ footer{border-top:1px solid var(--border);padding:0 1rem;display:flex;align-item
 .post-header-type{font-family:var(--mono);font-size:0.7rem;color:var(--cyan);text-transform:uppercase;letter-spacing:0.15em;margin-bottom:1rem;}
 .post-header h1{font-size:2.2rem;font-weight:800;letter-spacing:-0.02em;line-height:1.2;margin-bottom:1rem;}
 .post-header-meta{font-family:var(--mono);font-size:0.72rem;color:var(--text-dim);display:flex;gap:1.5rem;}
+.article-summary{border-left:3px solid var(--cyan);background:var(--cyan-glow);padding:1rem 1.25rem;margin:0 0 2rem;color:var(--text-mid);}
+.article-summary strong{display:block;font-family:var(--mono);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--cyan);margin-bottom:0.45rem;}
+.article-summary p{margin:0;line-height:1.65;}
 
 /* Markdown */
 /* Inter carries a large x-height, so it reads bigger at the same nominal size
@@ -715,20 +725,28 @@ a.nl-btn{display:inline-flex;align-items:center;text-decoration:none;}
   .nl-form{max-width:100%;}
 }
 
-/* The nav is a fixed horizontal bar with dropdowns and a CTA, and it overflowed
-   the viewport on a phone, giving every page a horizontal scrollbar. This keeps
-   every link reachable by letting the row scroll rather than hiding items. A
-   proper collapsing menu is a design decision, not a bug fix. */
+/* Keep the compact navigation usable without relying on horizontal scrolling. */
 @media (max-width: 900px) {
-  nav{padding-left:0.75rem;padding-right:0.75rem;gap:0.5rem;}
-  .nav-links{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex-wrap:nowrap;}
-  .nav-links::-webkit-scrollbar{display:none;}
-  .nav-links a{white-space:nowrap;}
-  .nav-has-sub .nav-dropdown{position:static;display:none;}
-}
-@media (max-width: 620px) {
-  .nav-cta{display:none;}
+  nav{padding-left:0.75rem;padding-right:0.75rem;gap:0.75rem;}
   .nav-logo .brand-logo{height:42px;}
+  .nav-toggle{display:inline-flex;flex-shrink:0;}
+  .nav-menu{
+    display:none;position:absolute;top:100%;left:0;right:0;margin:0;padding:0.75rem 1rem 1rem;
+    background:rgba(10,12,15,0.98);border-bottom:1px solid var(--border);
+    box-shadow:0 12px 30px rgba(0,0,0,0.4);backdrop-filter:blur(16px);
+  }
+  nav.nav-open .nav-menu{display:block;}
+  .nav-links{display:flex;flex-direction:column;align-items:stretch;overflow:visible;}
+  .nav-links > li{display:block;}
+  .nav-links > li > a{height:auto;min-height:44px;padding:0.65rem 0.75rem;white-space:normal;}
+  .nav-has-sub{flex-direction:column;align-items:stretch;}
+  .nav-has-sub > a{justify-content:space-between;}
+  .nav-has-sub .nav-dropdown{
+    display:block;position:static;min-width:0;padding:0 0 0.5rem 1rem;
+    background:transparent;border:0;box-shadow:none;backdrop-filter:none;
+  }
+  .nav-dropdown a{padding:0.6rem 0.75rem;white-space:normal;}
+  .nav-menu .nav-cta{display:inline-flex;margin-top:0.5rem;padding:0.75rem 1rem;}
 }
 
 /* Inline SVG figures.

@@ -789,6 +789,8 @@ window.addEventListener('resize', function () {
 // Call loadBlogIndex() to populate the post list from the filesystem.
 // Call showPostFromFolder('blog/2025/20250115 - My Post') to render a post.
 
+let blogIndexPending = null;
+
 async function loadBlogIndex() {
   if (window._blogIndexData) {
     const idx = window._blogIndexData;
@@ -797,24 +799,28 @@ async function loadBlogIndex() {
     return idx;
   }
 
-  // blog/index.js is a <script> tag, so it is normally already in memory above.
-  // This is the path for when that file did not load: the same data, fetched.
-  try {
-    const r = await fetch('blog/index.json');
-    if (r.ok) {
-      const idx = await r.json();
-      window._blogEntries = idx;
-      window._blogEntriesByFolder = Object.fromEntries(idx.map(item => [item.folder, item]));
-      return idx;
-    }
-  } catch (e) { /* fall through to the empty case below */ }
-
-  // Nothing invented in place of the real list. An empty index makes
-  // populateBlogList say the writing could not be loaded, which is true and
-  // recoverable, rather than showing articles that do not exist.
-  window._blogEntries = [];
-  window._blogEntriesByFolder = {};
-  return [];
+  if (!blogIndexPending) {
+    blogIndexPending = (async () => {
+      try {
+        const r = await fetch('blog/index.json');
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const idx = await r.json();
+        if (!Array.isArray(idx)) throw new TypeError('Expected an array');
+        window._blogIndexData = idx;
+        window._blogEntries = idx;
+        window._blogEntriesByFolder = Object.fromEntries(idx.map(item => [item.folder, item]));
+        return idx;
+      } catch (e) {
+        console.warn('Unable to load blog index from blog/index.json', e);
+        window._blogEntries = [];
+        window._blogEntriesByFolder = {};
+        return [];
+      } finally {
+        blogIndexPending = null;
+      }
+    })();
+  }
+  return blogIndexPending;
 }
 
 async function loadTopicFilters() {
@@ -930,11 +936,7 @@ async function loadSeriesFilters() {
 async function showPostFromFolder(folderPath, updateHash = true) {
   if (!folderPath) return;
 
-  // Ensure in-memory index structures exist when an embedded blog index was provided
-  if (window._blogIndexData && !window._blogEntriesByFolder) {
-    window._blogEntries = window._blogIndexData;
-    window._blogEntriesByFolder = Object.fromEntries(window._blogIndexData.map(item => [item.folder, item]));
-  }
+  await loadBlogIndex();
 
   // The index no longer carries the text, so the record goes to showPost as it
   // is and showPost fetches the body from the post's own index.md.

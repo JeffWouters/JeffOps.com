@@ -139,6 +139,8 @@
     "is_draft": false,
     "is_scheduled": false,
     "is_published": true,
+    "cover": "01-record-types.jpg",
+    "cover_alt": "The Microsoft 365 add-record dialog with the Type dropdown open, showing TXT, CNAME, A, AAAA, SRV and MX",
     "related": [],
     "headings": [
       {
@@ -226,7 +228,12 @@
       "11-txt-record.jpg",
       "12-validator.jpg",
       "13-validator-detail.jpg"
-    ]
+    ],
+    "cover_name": "01-record-types.jpg",
+    "cover_url": "/posts/2026/mta-sts-microsoft-365-github-pages/01-record-types.jpg",
+    "cover_in_body": true,
+    "cover_width": 1502,
+    "cover_height": 818
   },
   {
     "folder": "blog/2026/20260716 - Azure Deployment Environments and Dev Box are in maintenance mode",
@@ -690,6 +697,8 @@
     "is_draft": false,
     "is_scheduled": false,
     "is_published": true,
+    "cover": "featured-image.jpg",
+    "cover_alt": "A reMarkable Paper Pro",
     "related": [],
     "headings": [
       {
@@ -725,7 +734,12 @@
     ],
     "webp_assets": [
       "featured-image.jpg"
-    ]
+    ],
+    "cover_name": "featured-image.jpg",
+    "cover_url": "/posts/2025/branding-your-remarkable-paper-pro/featured-image.jpg",
+    "cover_in_body": true,
+    "cover_width": 1200,
+    "cover_height": 1200
   },
   {
     "folder": "blog/2023/20231113 - HowTo test Architecture in NET with NetArchTest",
@@ -748,7 +762,7 @@
     "iso": "2023-11-13T00:00:00",
     "reviewed": "2023-11-13T00:00:00",
     "reviewed_label": "",
-    "description": "Have you ever wondered how to ensure that your .NET code follows the architectural design and conventions that you have chosen? Do you want to avoid the common pitfalls of violating the principles of separation of concer",
+    "description": "Use NetArchTest to enforce .NET architecture rules in unit tests. Learn how to select types, define constraints, and verify dependencies without relying on code review alone.",
     "canonical": "https://jeffops.com/posts/2023/howto-test-architecture-in-dotnet-with-netarchtest/",
     "published_at": "2023-11-12T23:00:00+00:00",
     "is_draft": false,

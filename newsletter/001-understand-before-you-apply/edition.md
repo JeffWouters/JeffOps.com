@@ -3,6 +3,7 @@ number: 1
 title: AI - Understand before you apply (and buy)
 date: 2026-06-22
 slug: understand-before-you-apply
+tags: [AI, strategy, enterprise AI, governance, decision-making]
 cover: cover.jpg
 cover_alt: A magnifying glass held over a polished AI-generated market report, revealing the wrong facts, missing context and hidden assumptions underneath it. Captioned: think before you AI. AI predicts, humans decide.
 linkedin_url: https://www.linkedin.com/pulse/ai-understand-before-you-apply-buy-jeff-wouters-d9y1e

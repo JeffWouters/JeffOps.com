@@ -46,6 +46,12 @@ SITE = {
     'description': 'Practical AI-tomation, platform engineering and enterprise '
                    'ops from Jeff Wouters. Written from inside a 25,000-user '
                    'environment, not from a vendor deck.',
+    'blog_description': 'Practical articles on platform engineering, Azure, DevOps, '
+                        'AI and enterprise technology from Jeff Wouters.',
+    'newsletter_description': 'The JeffOps Dispatch: thoughtful, practical perspectives '
+                              'on applying AI and technology responsibly in enterprise work.',
+    'writing_description': 'Articles and newsletter editions on platform engineering, '
+                           'AI and enterprise technology from Jeff Wouters.',
     'author': 'Jeff Wouters',
     'email': 'jeff@jeffops.com',
     'language': 'en',
@@ -325,20 +331,23 @@ def rotate_portrait(index_html: str, now: datetime, out: Path) -> str:
     # offered as a single candidate with no widths and no sizes: one 750px file served a 374px hero,
     # a ~193px hero, a ~104px phone hero and the fixed 100px avatar on /about/, where it is the only
     # image on the page and therefore its entire image budget.
-    webp = write_webp(out / src, narrow=True) if (out / src).exists() else None
+    webp = write_webp(out / src, narrow=True, narrow_width=PORTRAIT_WIDTH,
+                      min_scale=1.1) if (out / src).exists() else None
 
     def swap(m: re.Match) -> str:
         tag = m.group(0)
+        sizes = AVATAR_SIZES if re.search(r'\bclass="[^"]*\bavatar-image\b', tag) else PORTRAIT_SIZES
         tag = re.sub(r'\ssrc="[^"]*"', f' src="{html.escape(src, quote=True)}"', tag)
         if alt:
             tag = re.sub(r'\salt="[^"]*"', f' alt="{html.escape(alt, quote=True)}"', tag)
         if webp:
-            webp_set = srcset_for(out, src, '.webp') or html.escape(webp, quote=True)
-            jpeg_set = srcset_for(out, src, Path(src).suffix)
+            webp_set = (srcset_for(out, src, '.webp', PORTRAIT_WIDTH, absolute=True)
+                        or html.escape(webp, quote=True))
+            jpeg_set = srcset_for(out, src, Path(src).suffix, PORTRAIT_WIDTH, absolute=True)
             if jpeg_set and ' ' in jpeg_set:
                 tag = tag[:-1].rstrip().rstrip('/').rstrip() + \
-                      f' srcset="{jpeg_set}" sizes="{PORTRAIT_SIZES}">'
-            return (f'<picture><source srcset="{webp_set}" sizes="{PORTRAIT_SIZES}" '
+                      f' srcset="{jpeg_set}" sizes="{sizes}">'
+            return (f'<picture><source srcset="{webp_set}" sizes="{sizes}" '
                     f'type="image/webp">{tag}</picture>')
         return tag
 
@@ -395,25 +404,7 @@ def normalise_talks(talks: list[dict]) -> list[dict]:
 # drift from the site configuration or from the posts that actually exist.
 
 def home_json_ld(posts: list[dict]) -> str:
-    person = {
-        '@type': 'Person',
-        '@id': SITE['base_url'] + '/#person',
-        'name': SITE['author'],
-        'url': SITE['base_url'] + '/',
-        'email': f"mailto:{SITE['email']}",
-        # Taken from the role line on the About page. Search engines read this
-        # field, so it disagreeing with what the page says is the kind of drift
-        # nothing reports.
-        'jobTitle': 'CTO',
-        'description': SITE['description'],
-        # Confirmed by Jeff, and the same four the About sidebar links to.
-        # sameAs is how a search engine ties these profiles to one person, so a
-        # wrong entry here is worse than a missing one.
-        'sameAs': ['https://github.com/jeffwouters',
-                   'https://www.linkedin.com/in/jeffwouters/',
-                   'https://x.com/jeffwouters',
-                   'https://www.youtube.com/@JeffOps'],
-    }
+    person = person_json_ld_entity()
     website = {
         '@type': 'WebSite',
         '@id': SITE['base_url'] + '/#website',
@@ -437,6 +428,39 @@ def home_json_ld(posts: list[dict]) -> str:
     return json.dumps({'@context': 'https://schema.org',
                        '@graph': [person, website, blog]},
                       ensure_ascii=False, indent=2)
+
+
+def person_json_ld_entity() -> dict:
+    return {
+        '@type': 'Person',
+        '@id': SITE['base_url'] + '/#person',
+        'name': SITE['author'],
+        'url': SITE['base_url'] + '/about/',
+        'email': f"mailto:{SITE['email']}",
+        # Taken from the role line on the About page. Search engines read this
+        # field, so it disagreeing with what the page says is the kind of drift
+        # nothing reports.
+        'jobTitle': 'CTO',
+        'description': SITE['description'],
+        # Confirmed by Jeff, and the same four the About sidebar links to.
+        # sameAs is how a search engine ties these profiles to one person, so a
+        # wrong entry here is worse than a missing one.
+        'sameAs': ['https://github.com/jeffwouters',
+                   'https://www.linkedin.com/in/jeffwouters/',
+                   'https://x.com/jeffwouters',
+                   'https://www.youtube.com/@JeffOps'],
+    }
+
+
+def profile_page_json_ld() -> str:
+    return json.dumps({
+        '@context': 'https://schema.org',
+        '@type': 'ProfilePage',
+        '@id': SITE['base_url'] + '/about/#profile',
+        'url': SITE['base_url'] + '/about/',
+        'name': 'About Jeff Wouters | JeffOps',
+        'mainEntity': {'@id': SITE['base_url'] + '/#person'},
+    }, ensure_ascii=False, indent=2)
 
 
 def load_events() -> list[str]:
@@ -825,15 +849,19 @@ CONTENT_SIZES = '(max-width: 800px) 100vw, 760px'
 # The portrait is a circular hero on the home page and a small fixed avatar on /about/, so it is
 # never the width of the content column. Telling the browser that is the whole point of sizes:
 # without it a srcset is guesswork and it assumes the full viewport.
-PORTRAIT_SIZES = '(max-width: 700px) 40vw, 374px'
+PORTRAIT_SIZES = ('(max-width: 700px) 27vw, '
+                  'min(374px, max(187px, calc(42.4vh - 189px)))')
+AVATAR_SIZES = '100px'
+PORTRAIT_WIDTH = 320
 
 
-def write_webp(image_path: Path, narrow: bool = False) -> str | None:
+def write_webp(image_path: Path, narrow: bool = False,
+               narrow_width: int = NARROW_WIDTH, min_scale: float = 1.2) -> str | None:
     """Write a sibling .webp, and optionally a narrower pair beside it.
 
     Returns the WebP filename, or None if not worth it. When `narrow` is set and
-    the image is wide enough to be worth halving, `<stem>-760.webp` and
-    `<stem>-760.jpg` are written too, for the srcset the page will offer.
+    the image is wide enough, a smaller WebP and source-format fallback are
+    written for the srcset the page will offer.
     """
     if image_path.suffix.lower() not in WEBP_SOURCES:
         return None
@@ -867,15 +895,15 @@ def write_webp(image_path: Path, narrow: bool = False) -> str | None:
             # it can use.
             if worth_full:
                 im.save(target, 'WEBP', **encode)
-            if narrow and im.width > NARROW_WIDTH * 1.2:
+            if narrow and im.width > narrow_width * min_scale:
                 small = im.copy()
-                small.thumbnail((NARROW_WIDTH, im.height), Image.LANCZOS)
-                small.save(image_path.with_name(f'{image_path.stem}-{NARROW_WIDTH}.webp'),
+                small.thumbnail((narrow_width, im.height), Image.LANCZOS)
+                small.save(image_path.with_name(f'{image_path.stem}-{narrow_width}.webp'),
                            'WEBP', **encode)
                 # The narrow fallback keeps the source's own format, which matters for PNG: these
                 # diagrams have transparent rounded corners, and a JPEG fallback would put black
                 # ones on the page. Pillow ignores quality and progressive when writing PNG.
-                small.save(image_path.with_name(f'{image_path.stem}-{NARROW_WIDTH}{image_path.suffix}'),
+                small.save(image_path.with_name(f'{image_path.stem}-{narrow_width}{image_path.suffix}'),
                            quality=WEBP_QUALITY, optimize=True, progressive=True)
     except Exception as exc:                          # noqa: BLE001
         print(f'  ! {image_path.name}: WebP encode failed ({exc}) — JPEG only')
@@ -887,26 +915,28 @@ def write_webp(image_path: Path, narrow: bool = False) -> str | None:
         # returning the name of a file that does not exist would produce a <source> pointing at
         # nothing — which is the exact failure that blanked the About avatar.
         return target.name if image_path.with_name(
-            f'{image_path.stem}-{NARROW_WIDTH}.webp').exists() else None
+            f'{image_path.stem}-{narrow_width}.webp').exists() else None
     if target.stat().st_size >= image_path.stat().st_size:
         target.unlink()
         return None
     return target.name
 
 
-def srcset_for(page_dir: Path, filename: str, suffix: str) -> str:
-    """`x-760.ext 760w, x.ext 1200w`, skipping widths that were not written."""
+def srcset_for(page_dir: Path, filename: str, suffix: str,
+               narrow_width: int = NARROW_WIDTH, absolute: bool = False) -> str:
+    """Return available responsive image widths, skipping files that were not written."""
     stem = filename.rsplit('.', 1)[0]
+    root = '/' if absolute else ''
     parts = []
-    narrow = page_dir / f'{stem}-{NARROW_WIDTH}{suffix}'
+    narrow = page_dir / f'{stem}-{narrow_width}{suffix}'
     if narrow.is_file():
-        parts.append(f'{narrow.name} {NARROW_WIDTH}w')
+        parts.append(f'{root}{narrow.name} {narrow_width}w')
     full = page_dir / f'{stem}{suffix}'
     if full.is_file():
         try:
             from PIL import Image
             with Image.open(full) as im:
-                parts.append(f'{full.name} {im.width}w')
+                parts.append(f'{root}{full.name} {im.width}w')
         except Exception:                             # noqa: BLE001
             pass
     return ', '.join(parts)
@@ -1024,8 +1054,10 @@ def json_ld(post: dict) -> str:
         '@type': 'BlogPosting',
         'headline': post['title'],
         'description': post['description'],
-        'author': {'@type': 'Person', 'name': SITE['author'], 'url': SITE['base_url'] + '/#about'},
-        'publisher': {'@type': 'Person', 'name': SITE['author']},
+        'author': {'@type': 'Person', '@id': SITE['base_url'] + '/#person',
+                   'name': SITE['author'], 'url': SITE['base_url'] + '/about/'},
+        'publisher': {'@type': 'Person', '@id': SITE['base_url'] + '/#person',
+                      'name': SITE['author'], 'url': SITE['base_url'] + '/about/'},
         'mainEntityOfPage': {'@type': 'WebPage', '@id': canonical_for(post)},
         'url': canonical_for(post),
         'inLanguage': SITE['language'],
@@ -1039,16 +1071,21 @@ def json_ld(post: dict) -> str:
         data['dateModified'] = post.get('reviewed') or post['iso']
     if post.get('tags'):
         data['keywords'] = ', '.join(post['tags'])
-    # Google reads this for article rich results, and it is a separate field
-    # from og:image. Setting one and not the other is the usual half-done job —
-    # which is exactly what the guard here used to produce. cover_url is only ever populated for
-    # newsletter editions, so all eight blog posts shipped a BlogPosting with no image at all while
-    # og:image fell back to the site card for every one of them. Four editions got article rich
-    # results and nine article pages were eligible only for a plain text listing.
-    #
-    # Same fallback as og:image, so the two cannot disagree again.
+    # Keep the structured-data image in step with the social-card image.
     data['image'] = SITE['base_url'] + (post.get('cover_url') or SITE['og_image'])
     return json.dumps(data, ensure_ascii=False, indent=2)
+
+
+def article_summary(post: dict) -> str:
+    body = post.get('body_markdown', '').lstrip()
+    if re.match(r'^##\s+(?:the short version|short version|in brief|summary|tl;dr)\b',
+                body, re.I):
+        return ''
+    summary = re.sub(r'\s+', ' ', post.get('description') or post.get('excerpt') or '').strip()
+    if not summary:
+        return ''
+    return ('<aside class="article-summary" aria-label="Article summary">'
+            f'<strong>In brief</strong><p>{html.escape(summary)}</p></aside>')
 
 
 def toc_html(toc: list[dict]) -> str:
@@ -1098,7 +1135,7 @@ POST_TEMPLATE = """<!DOCTYPE html>
      vendor/count.js sends. The script itself is served from here. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://jeffops.goatcounter.com; manifest-src 'self'; require-trusted-types-for 'script'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{site_title} — {title}</title>
+<title>{title} | {site_title}</title>
 <meta name="description" content="{description}">
 <meta name="author" content="{author}">
 <link rel="canonical" href="{canonical}">
@@ -1115,7 +1152,7 @@ POST_TEMPLATE = """<!DOCTYPE html>
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{description}">
 <meta name="twitter:image" content="{og_image_url}">
-<link rel="alternate" type="application/rss+xml" title="{site_title} Blog" href="{base_url}/rss.xml">
+<link rel="alternate" type="application/rss+xml" title="{feed_title}" href="{base_url}{feed_path}">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
@@ -1158,6 +1195,7 @@ POST_TEMPLATE = """<!DOCTYPE html>
 {cover}
 {origin}
 {stale}
+{summary}
         <div class="post-content" id="post-content">
 {content}
         </div>
@@ -1202,6 +1240,7 @@ POST_TEMPLATE = """<!DOCTYPE html>
 {code_script}
 <script src="/js/post-enhance.js" defer></script>
 <script src="/js/post-page.js" defer></script>
+<script src="/js/nav.js" defer></script>
 <script data-goatcounter="https://jeffops.goatcounter.com/count" src="/vendor/count.js" defer></script>
 </body>
 </html>
@@ -1224,15 +1263,15 @@ LIST_TEMPLATE = """<!DOCTYPE html>
      vendor/count.js sends. The script itself is served from here. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://jeffops.goatcounter.com; manifest-src 'self'; require-trusted-types-for 'script'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{site_title} — Blog</title>
+<title>Blog | {site_title}</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{base_url}/posts/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{base_url}/posts/">
-<meta property="og:title" content="{site_title} — Blog">
+<meta property="og:title" content="Blog | {site_title}">
 <meta property="og:description" content="{description}">
 <meta property="og:image" content="{base_url}{og_image}">
-<link rel="alternate" type="application/rss+xml" title="{site_title} Blog" href="{base_url}/rss.xml">
+<link rel="alternate" type="application/rss+xml" title="{site_title} Blog" href="{base_url}/blog.xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
@@ -1261,8 +1300,8 @@ LIST_TEMPLATE = """<!DOCTYPE html>
 </div>
 </main>
 {footer}
-<!-- The only script on this page: the visitor count. It has no DOM sink, so the
-     sanitiser and the Trusted Types policy stay off, as on the promoted pages. -->
+<!-- This page needs only the shared navigation and visitor-count scripts. -->
+<script src="/js/nav.js" defer></script>
 <script data-goatcounter="https://jeffops.goatcounter.com/count" src="/vendor/count.js" defer></script>
 </body>
 </html>
@@ -1376,7 +1415,8 @@ def build_post_page(post: dict, by_folder: dict, nav: str, footer: str,
                     f' sizes="{CONTENT_SIZES}">')
             cover_img = (f'<picture><source srcset="{html.escape(webp_set, quote=True)}"'
                          f' sizes="{CONTENT_SIZES}" type="image/webp">{cover_img}</picture>')
-        cover_html = f'        <figure class="post-cover">{cover_img}</figure>'
+        if not post.get('cover_in_body'):
+            cover_html = f'        <figure class="post-cover">{cover_img}</figure>'
 
     theme_tag, script_tag = code_assets(content)
     return POST_TEMPLATE.format(
@@ -1393,6 +1433,8 @@ def build_post_page(post: dict, by_folder: dict, nav: str, footer: str,
         base_url=SITE['base_url'],
         og_image=SITE['og_image'],
         og_image_url=og_image_url,
+        feed_path='/newsletter.xml' if post.get('is_newsletter') else '/blog.xml',
+        feed_title='The JeffOps Dispatch' if post.get('is_newsletter') else f"{SITE['title']} Blog",
         cover=cover_html,
         article_meta=article_meta,
         jsonld=json_ld(post),
@@ -1406,6 +1448,7 @@ def build_post_page(post: dict, by_folder: dict, nav: str, footer: str,
         date=post['date'],
         reviewed=reviewed_meta,
         stale=stale_banner,
+        summary=article_summary(post),
         series=series_nav(post, by_series or {}),
         readtime=post['readtime'],
         tags=tags_html,
@@ -1471,7 +1514,7 @@ def build_list_page(posts: list[dict], nav: str, footer: str) -> str:
     return LIST_TEMPLATE.format(
         lang=SITE['language'],
         site_title=SITE['title'],
-        description=html.escape(SITE['description']),
+        description=html.escape(SITE['blog_description']),
         base_url=SITE['base_url'],
         og_image=SITE['og_image'],
         nav=nav,
@@ -1505,9 +1548,10 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
      vendor/count.js sends. The script itself is served from here. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://jeffops.goatcounter.com; manifest-src 'self'; require-trusted-types-for 'script'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{site_title} — {title}</title>
+<title>{title} | {site_title}</title>
 <meta name="description" content="{description}">
 <meta name="author" content="{author}">
+{structured_data}
 <link rel="canonical" href="{canonical}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{canonical}">
@@ -1551,8 +1595,8 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 {footer}
 <!-- These pages are lifted out of the app and load none of it, so the enquiry
      forms they carry had no handlers: the Send button did nothing and threw
-     nothing, and what someone typed went nowhere. This is the one script they
-     need — and, since 2026-08-31, the only one.
+     nothing, and what someone typed went nowhere.      The navigation has its own small shared script; the enquiry form is the
+     only other behavior this page needs.
 
      purify.min.js and trusted-types.js used to be here too, directly above a
      comment calling forms.js "the one script they need". forms.js has no sink:
@@ -1567,6 +1611,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
      require-trusted-types-for 'script', so if a sink ever appears here it
      throws instead of running unsanitised. The sanitiser has to come back with
      the sink, not before it. -->
+<script src="/js/nav.js" defer></script>
 <script src="/js/forms.js" defer></script>
 <script data-goatcounter="https://jeffops.goatcounter.com/count" src="/vendor/count.js" defer></script>
 </body>
@@ -1613,6 +1658,7 @@ def build_standalone_pages(out: Path, nav: str, footer: str) -> list[str]:
             title=html.escape(title),
             kicker=html.escape(front.get('kicker', title)),
             description=html.escape(front.get('description', SITE['description'])),
+            structured_data='',
             nav=nav,
             footer=footer,
             content_class='post-content',
@@ -1868,6 +1914,10 @@ def build_promoted_pages(out: Path, index_html: str, nav: str, footer: str,
                                       f'<div id="talks-list">{render_talks(talks)}</div>', 1)
         content = render_topic_options(content)
         content = _absolutise(content)
+        structured_data = ''
+        if section_id == 'about':
+            structured_data = ('<script type="application/ld+json">\n'
+                               + profile_page_json_ld() + '\n</script>')
         url = f'/{section_id}/'
         page_dir = out / section_id
         page_dir.mkdir(parents=True, exist_ok=True)
@@ -1881,6 +1931,7 @@ def build_promoted_pages(out: Path, index_html: str, nav: str, footer: str,
             title=html.escape(meta['title']),
             kicker=html.escape(meta['kicker']),
             description=html.escape(meta['description']),
+            structured_data=structured_data,
             nav=plain_nav,
             footer=footer,
             content_class='lifted-content',
@@ -1920,11 +1971,18 @@ def _absolutise_feed_images(body: str, post: dict) -> str:
                   lambda m: m.group(1) + prefix, body)
 
 
-def build_rss(posts: list[dict]) -> str:
+def build_rss(posts: list[dict], title: str, description: str, feed_path: str,
+              *, include_full_content: bool = True) -> str:
     items = []
     for post in posts:
-        body, _ = render_markdown(post['body_markdown'])
-        body = _absolutise_feed_images(body, post)
+        content = ''
+        if include_full_content:
+            body, _ = render_markdown(post['body_markdown'])
+            body = _absolutise_feed_images(body, post)
+            content = (
+                '    <content:encoded><![CDATA['
+                f'{body.replace("]]>", "]]&gt;")}]]></content:encoded>'
+            )
         items.append(f"""  <item>
     <title>{html.escape(post['title'])}</title>
     <link>{canonical_for(post)}</link>
@@ -1932,22 +1990,55 @@ def build_rss(posts: list[dict]) -> str:
     <pubDate>{_rfc822(post.get('published_at') or post.get('iso', ''))}</pubDate>
     <description>{html.escape(post['description'])}</description>
     {''.join(f'<category>{html.escape(t)}</category>' for t in post.get('tags', []))}
-    <content:encoded><![CDATA[{body.replace(']]>', ']]&gt;')}]]></content:encoded>
+{content}
   </item>""")
 
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-  <title>{SITE['title']} — {SITE['tagline']}</title>
+  <title>{html.escape(title)}</title>
   <link>{SITE['base_url']}/</link>
-  <atom:link href="{SITE['base_url']}/rss.xml" rel="self" type="application/rss+xml"/>
-  <description>{html.escape(SITE['description'])}</description>
+  <atom:link href="{SITE['base_url']}{feed_path}" rel="self" type="application/rss+xml"/>
+  <description>{html.escape(description)}</description>
   <language>{SITE['language']}</language>
   <lastBuildDate>{_rfc822(posts[0].get('published_at') or posts[0]['iso']) if posts else format_datetime(datetime.now(timezone.utc))}</lastBuildDate>
 {chr(10).join(items)}
 </channel>
 </rss>
 """
+
+
+def build_llms_txt(posts: list[dict], editions: list[dict]) -> str:
+    lines = [
+        f'# {SITE["title"]}',
+        '',
+        SITE['description'],
+        '',
+        '## Site',
+        f'- [About Jeff Wouters]({SITE["base_url"]}/about/)',
+        f'- [Consulting]({SITE["base_url"]}/consulting/)',
+        f'- [Training]({SITE["base_url"]}/training/)',
+        f'- [Speaking]({SITE["base_url"]}/speaking/)',
+        f'- [Blog archive]({SITE["base_url"]}/posts/)',
+        '',
+        '## Published articles',
+    ]
+    for post in posts:
+        lines.append(f'- [{post["title"]}]({canonical_for(post)}): {post["description"]}')
+    lines.extend(['', '## The JeffOps Dispatch'])
+    for edition in editions:
+        lines.append(f'- [{edition["title"]}]({canonical_for(edition)}): {edition["description"]}')
+    lines.extend([
+        '',
+        '## Feeds and source formats',
+        f'- [All writing RSS]({SITE["base_url"]}/rss.xml)',
+        f'- [Blog RSS]({SITE["base_url"]}/blog.xml)',
+        f'- [Newsletter RSS]({SITE["base_url"]}/newsletter.xml)',
+        f'- [Sitemap]({SITE["base_url"]}/sitemap.xml)',
+        'Article pages link to their Markdown source.',
+        '',
+    ])
+    return '\n'.join(lines)
 
 
 # Hash routes are not separate documents, so they do not belong in a sitemap.
@@ -2105,8 +2196,8 @@ def load_editions() -> list[dict]:
     return editions
 
 
-def attach_cover(edition: dict, front: dict, source: Path) -> None:
-    """Resolve the edition's cover image, if it has one.
+def attach_cover(record: dict, front: dict, source: Path) -> None:
+    """Resolve a post or edition's declared cover image, if it has one.
 
     Declaring a cover that is not there is reported rather than ignored: a
     missing file would otherwise show as a broken image on the page and a dead
@@ -2122,31 +2213,37 @@ def attach_cover(edition: dict, front: dict, source: Path) -> None:
     if not name:
         return
 
-    # Resolved inside the edition's own folder, next to the markdown that
+    source_label = record.get('source') or source.relative_to(ROOT).as_posix()
+    # Resolved inside the content's own folder, next to the markdown that
     # names it. Anchored to source.parent rather than joined blindly, so a
     # cover value containing .. cannot reach outside the folder.
     path = (source.parent / name).resolve()
     if source.parent.resolve() not in path.parents or not path.is_file():
-        print(f'  ! {edition["source"]} declares cover "{name}", '
-              f'which is not a file in newsletter/{source.parent.name}/')
+        print(f'  ! {source_label} declares cover "{name}", '
+              f'which is not a file in {source.parent.name}/')
         return
 
     alt = front.get('cover_alt', '').strip()
     if not alt:
-        print(f'  ! {edition["source"]} has a cover with no cover_alt. '
+        print(f'  ! {source_label} has a cover with no cover_alt. '
               f'A decorative image needs alt=""; a meaningful one needs a description.')
 
-    # The filename, not a Path. Edition records are serialised into
+    # The filename, not a Path. Content records are serialised into
     # blog/index.json, and a Path is not JSON-serialisable: putting one here
     # took the whole build down. Keeping the record to plain strings means that
     # cannot happen again by accident.
-    edition['cover_name'] = path.name
-    edition['cover_url'] = f'{edition["url"]}{path.name}'
-    edition['cover_alt'] = alt
+    record['cover_name'] = path.name
+    record['cover_url'] = f'{record["url"]}{path.name}'
+    record['cover_alt'] = alt
+    image_targets = re.findall(r'!\[[^\]]*\]\(\s*<?([^)\s>]+)', record.get('body_markdown', ''))
+    record['cover_in_body'] = any(
+        target.split('#', 1)[0].split('?', 1)[0].rsplit('/', 1)[-1] == path.name
+        for target in image_targets
+    )
     try:
         from PIL import Image
         with Image.open(path) as img:
-            edition['cover_width'], edition['cover_height'] = img.size
+            record['cover_width'], record['cover_height'] = img.size
     except Exception as exc:                       # Pillow missing, or not an image
         print(f'  ! could not read the dimensions of {path.name}: {exc}')
 
@@ -2484,6 +2581,10 @@ def main() -> None:
                     if write_webp(page_dir / asset.name, narrow=True):
                         post.setdefault('webp_assets', []).append(asset.name)
 
+        source_file = find_markdown_file(source_dir)
+        if source_file:
+            attach_cover(post, {'cover': post.get('cover', ''),
+                                'cover_alt': post.get('cover_alt', '')}, source_file)
         page = build_post_page(post, by_folder, nav, footer, by_series, now, page_dir)
         write_markdown_source(page_dir, post)
         if not post.get('is_published', True):
@@ -2568,12 +2669,23 @@ def main() -> None:
 
     (out / 'posts').mkdir(parents=True, exist_ok=True)
     (out / 'posts' / 'index.html').write_text(build_list_page(live, nav, footer), encoding='utf-8')
-    feed = build_rss(writing)
+    feed = build_rss(writing, f'{SITE["title"]} Writing',
+                     SITE['writing_description'], '/rss.xml')
     (out / 'rss.xml').write_text(feed, encoding='utf-8')
+    (out / 'blog.xml').write_text(
+        build_rss(live, f'{SITE["title"]} Blog', SITE['blog_description'], '/blog.xml',
+                  include_full_content=False),
+        encoding='utf-8')
+    (out / 'newsletter.xml').write_text(
+        build_rss(on_site_editions, 'The JeffOps Dispatch',
+                  SITE['newsletter_description'], '/newsletter.xml',
+                  include_full_content=False),
+        encoding='utf-8')
     # Hugo published the feed at /index.xml for years. Anyone still subscribed
     # points there, and a feed reader that meets a redirect may simply drop the
     # subscription, so the same bytes are served at the old path too.
     (out / 'index.xml').write_text(feed, encoding='utf-8')
+    (out / 'llms.txt').write_text(build_llms_txt(live, on_site_editions), encoding='utf-8')
     (out / 'sitemap.xml').write_text(build_sitemap(writing, page_urls), encoding='utf-8')
     (out / 'robots.txt').write_text(build_robots(), encoding='utf-8')
     (out / 'CNAME').write_text('jeffops.com\n', encoding='utf-8')

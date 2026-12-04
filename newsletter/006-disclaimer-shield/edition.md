@@ -3,6 +3,7 @@ number: 6
 title: The disclaimer shield: they keep the revenue, you keep the wrong answers
 date: 2026-09-01
 slug: disclaimer-shield
+tags: [AI, governance, accountability, AI safety, enterprise AI]
 cover: cover.jpg
 cover_alt: A wooden rubber stamp lying on its side, its face reading DISCLAIMER in mirrored red letters, above the red DISCLAIMER imprint it has left on white paper.
 linkedin_url: https://www.linkedin.com/pulse/disclaimer-shield-keep-revenue-you-wrong-answers-jeff-wouters-t6hxe/

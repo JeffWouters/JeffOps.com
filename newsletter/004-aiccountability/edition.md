@@ -3,6 +3,7 @@ number: 4
 title: AIccountability: you can automate the work, you can't automate the blame
 date: 2026-08-04
 slug: aiccountability
+tags: [AI, governance, accountability, enterprise AI, risk management]
 cover: cover.jpg
 cover_alt: Scales of justice balanced on a glowing brain labelled AI, flanked by audit checklists and links of a chain breaking apart.
 linkedin_url: https://www.linkedin.com/pulse/aiccountability-you-can-automate-work-cant-blame-jeff-wouters-fhm6e/

@@ -3,6 +3,7 @@ number: 5
 title: The human in the loop: safeguard, or blame sponge?
 date: 2026-08-18
 slug: human-in-the-loop
+tags: [AI, governance, human oversight, risk management, automation]
 linkedin_url: https://www.linkedin.com/pulse/human-loop-safeguard-blame-sponge-jeff-wouters-oq06e/
 description: A human in the loop is worth exactly as much as their ability to catch the error. The four ways that ability collapses to nothing, and the four questions that tell you whether you built a safeguard or a moral crumple zone.
 ---

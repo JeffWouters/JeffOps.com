@@ -14,6 +14,7 @@ Usage:  python verify_build.py [_site]
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -895,7 +896,7 @@ def check_feed_images_absolute(out: "Path", fail) -> None:
     13-screenshot walkthrough that is unfollowable without them, and a full-text feed body cannot
     be recalled once a subscriber has pulled it.
     """
-    for name in ('rss.xml', 'index.xml'):
+    for name in ('rss.xml', 'index.xml', 'blog.xml', 'newsletter.xml'):
         feed = out / name
         if not feed.is_file():
             continue
@@ -905,6 +906,91 @@ def check_feed_images_absolute(out: "Path", fail) -> None:
                 if not src.startswith(('http://', 'https://', 'data:')):
                     fail(f'{name} — feed body image "{src}" is relative and will 404 for '
                          f'subscribers; it must be absolute')
+
+
+def check_feed_contents(out: "Path", posts: list[dict], fail) -> None:
+    def item_links(name: str) -> set[str]:
+        path = out / name
+        if not path.is_file():
+            return set()
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError:
+            return set()
+        return {link.text for link in root.findall('./channel/item/link') if link.text}
+
+    blog_urls = {post.get('canonical') or SITE_URL + post['url'] for post in posts}
+    newsletter_urls = set()
+    newsletter_dir = out / 'newsletter'
+    if newsletter_dir.is_dir():
+        for page in newsletter_dir.glob('*/index.html'):
+            source = page.read_text(encoding='utf-8')
+            canonical = re.search(r'<link rel="canonical" href="([^"]+)"', source)
+            if canonical:
+                newsletter_urls.add(canonical.group(1))
+
+    expected = {
+        'blog.xml': blog_urls,
+        'newsletter.xml': newsletter_urls,
+        'rss.xml': blog_urls | newsletter_urls,
+        'index.xml': blog_urls | newsletter_urls,
+    }
+    expected_titles = {
+        'blog.xml': 'JeffOps Blog',
+        'newsletter.xml': 'The JeffOps Dispatch',
+        'rss.xml': 'JeffOps Writing',
+        'index.xml': 'JeffOps Writing',
+    }
+    for name, urls in expected.items():
+        path = out / name
+        if not path.is_file():
+            continue
+        actual = item_links(name)
+        if actual != urls:
+            missing = sorted(urls - actual)
+            extra = sorted(actual - urls)
+            fail(f'{name} has the wrong entries (missing {missing[:2]}, extra {extra[:2]})')
+        try:
+            channel = ET.parse(path).getroot().find('channel')
+        except ET.ParseError:
+            continue
+        if channel is None or channel.findtext('title') != expected_titles[name]:
+            fail(f'{name} is not clearly labelled as {expected_titles[name]}')
+        if channel is not None:
+            self_link = next((link for link in channel if link.tag.endswith('}link')
+                              and link.attrib.get('rel') == 'self'), None)
+            feed_name = 'rss.xml' if name == 'index.xml' else name
+            if self_link is None or self_link.attrib.get('href') != SITE_URL + '/' + feed_name:
+                fail(f'{name} has an incorrect Atom self link')
+
+    llms = out / 'llms.txt'
+    if not llms.is_file():
+        fail('llms.txt was not generated')
+    else:
+        contents = llms.read_text(encoding='utf-8')
+        missing = sorted(url for url in blog_urls | newsletter_urls if url not in contents)
+        if missing:
+            fail(f'llms.txt omits published content, including {missing[0]}')
+
+
+def check_feed_payloads(out: "Path", fail) -> None:
+    content_tag = '{http://purl.org/rss/1.0/modules/content/}encoded'
+    full_text_feeds = {'rss.xml', 'index.xml'}
+    for name in ('rss.xml', 'index.xml', 'blog.xml', 'newsletter.xml'):
+        path = out / name
+        if not path.is_file():
+            continue
+        try:
+            items = ET.parse(path).getroot().findall('./channel/item')
+        except ET.ParseError:
+            continue
+        for item in items:
+            has_full_content = item.find(content_tag) is not None
+            if has_full_content != (name in full_text_feeds):
+                expected = 'full-text' if name in full_text_feeds else 'summary-only'
+                fail(f'{name} should be {expected}, but an item has the wrong content payload')
+            if not (item.findtext('description') or '').strip():
+                fail(f'{name} contains an item with no summary description')
 
 
 def check_accessible_controls(out: "Path", fail) -> None:
@@ -1119,6 +1205,12 @@ def main() -> int:
                 fail(f'{label} — article text missing from the rendered HTML '
                      f'({len(missing)}/{len(probes_found)} passages absent, '
                      f'first: {missing[0][:60]!r})')
+        starts_with_summary = re.match(
+            r'^##\s+(?:the short version|short version|in brief|summary|tl;dr)\b',
+            post.get('body_markdown', '').lstrip(), re.I)
+        if not starts_with_summary and not re.search(
+                r'<aside class="article-summary"[^>]*>', source):
+            fail(f'{label} — no answer-first summary is visible before the article')
 
         # 2. Metadata that determines how the page is indexed and previewed.
         canonical = re.search(r'<link rel="canonical" href="([^"]+)"', source)
@@ -1136,6 +1228,24 @@ def main() -> int:
 
         if 'application/ld+json' not in source:
             fail(f'{label} — no JSON-LD structured data')
+        else:
+            structured = re.search(
+                r'<script type="application/ld\+json">(.*?)</script>', source, re.S)
+            if structured:
+                try:
+                    data = json.loads(structured.group(1))
+                except json.JSONDecodeError as exc:
+                    fail(f'{label} — invalid JSON-LD: {exc}')
+                else:
+                    person_id = SITE_URL + '/#person'
+                    for field in ('author', 'publisher'):
+                        entity = data.get(field, {})
+                        if entity.get('@id') != person_id:
+                            fail(f'{label} — JSON-LD {field} does not reference {person_id}')
+                    og_image = re.search(
+                        r'<meta property="og:image" content="([^"]+)"', source)
+                    if og_image and data.get('image') != og_image.group(1):
+                        fail(f'{label} — JSON-LD image differs from og:image')
 
         # 3. An unreplaced placeholder means a template field was never filled.
         leftover = re.search(r'\{(lang|title|content|canonical|nav|footer|toc)\}', source)
@@ -1196,7 +1306,7 @@ def main() -> int:
                 fail(f'{label} — {len(headless)} heading(s) rendered without an id')
 
     # 4. Feeds and crawler files must exist and parse.
-    for name in ('sitemap.xml', 'rss.xml'):
+    for name in ('sitemap.xml', 'rss.xml', 'index.xml', 'blog.xml', 'newsletter.xml'):
         path = out / name
         if not path.exists():
             fail(f'{name} was not generated')
@@ -1336,6 +1446,8 @@ def main() -> int:
     check_picture_sources(out, fail)
     check_highlighter_is_earned(out, fail)
     check_feed_images_absolute(out, fail)
+    check_feed_contents(out, posts, fail)
+    check_feed_payloads(out, fail)
     check_accessible_controls(out, fail)
     check_pages_are_linked(out, fail)
     check_pages_are_distinct(out, fail)
@@ -1424,6 +1536,18 @@ def main() -> int:
                 fail(f'{url} has no canonical URL')
             elif canonical.group(1) != SITE_URL + url:
                 fail(f'{url} is canonical to {canonical.group(1)}, not to itself')
+            structured = re.search(
+                r'<script type="application/ld\+json">(.*?)</script>', text, re.S)
+            if structured:
+                try:
+                    data = json.loads(structured.group(1))
+                except json.JSONDecodeError as exc:
+                    fail(f'{url} has invalid JSON-LD: {exc}')
+                else:
+                    if not data.get('keywords') or data['keywords'] == 'Newsletter':
+                        fail(f'{url} has no topical newsletter keywords')
+            if not re.search(r'<aside class="article-summary"[^>]*>', text):
+                fail(f'{url} has no visible answer-first summary')
             if re.search(r'TODO\(jeff\)', text):
                 fail(f'{url} still carries the edition placeholder, so it was '
                      f'rendered from a stub rather than from the real text')
@@ -1480,6 +1604,12 @@ def main() -> int:
         for post in posts:
             if post['url'] not in sitemap:
                 fail(f'{post["url"]} is missing from sitemap.xml')
+        edition_dir = out / 'newsletter'
+        if edition_dir.is_dir():
+            for page in edition_dir.glob('*/index.html'):
+                url = f'/newsletter/{page.parent.name}/'
+                if SITE_URL + url not in sitemap:
+                    fail(f'{url} is missing from sitemap.xml')
 
     print(f'\nChecked {checked} post page(s).')
     if failures:
