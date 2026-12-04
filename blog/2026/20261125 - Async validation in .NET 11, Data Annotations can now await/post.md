@@ -1,10 +1,10 @@
 ---
-title: Async validation in .NET 11: Data Annotations can now await
+tags: [dotnet, aspnet-core, data-annotations, validation, async, performance, csharp]
 slug: async-validation-dotnet-11-data-annotations
 date: 2026-11-25
-tags: [dotnet, aspnet-core, data-annotations, validation, async, performance, csharp]
 description: .NET 11 lets a Data Annotations rule await a database call. Here is what that buys you under load, what it does not, and the traps when you adopt it.
 ---
+
 # Async validation in .NET 11: Data Annotations can now await
 
 ## The short version

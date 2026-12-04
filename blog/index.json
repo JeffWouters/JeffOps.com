@@ -1,9 +1,9 @@
 [
   {
-    "folder": "blog/2026/20261125 - Async validation in .NET 11 Data Annotations can now await",
+    "folder": "blog/2026/20261125 - Async validation in .NET 11, Data Annotations can now await",
     "title": "Async validation in .NET 11: Data Annotations can now await",
     "date": "Nov 25, 2026",
-    "readtime": "25 min read",
+    "readtime": "24 min read",
     "tags": [
       "dotnet",
       "aspnet-core",
@@ -769,7 +769,7 @@
     "is_scheduled": false,
     "is_published": true,
     "related": [
-      "blog/2026/20261125 - Async validation in .NET 11 Data Annotations can now await"
+      "blog/2026/20261125 - Async validation in .NET 11, Data Annotations can now await"
     ],
     "headings": [
       {
